@@ -16,6 +16,7 @@ function SetCVar() error("cvar blocked") end
 function LoggingCombat(value)
 	if value ~= nil then logging = value end
 	if hook then hook(value) end
+	if not logging then return end -- The client can return zero values when off.
 	return logging
 end
 function hooksecurefunc(name, fn)
@@ -39,6 +40,10 @@ LoggingCombat()
 assert(#messages == 0, "ignore read-only calls")
 LoggingCombat(false)
 assert(output():find("OtherAddon") and output():find("false"))
+assert(output():find("actual=false"))
+messages = {}
+command("status")
+assert(output():find("logging=false"))
 frames[1].OnEvent()
 assert(output():find("cvar blocked") and output():find("Chronicle") and logging)
 command("watchdog off")

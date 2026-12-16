@@ -15,7 +15,7 @@ end
 local function traceLogging(enabled)
 	-- Ignore queries, including the minimap refresh.
 	if not debugging or enabled == nil then return end
-	report("LoggingCombat(" .. tostring(enabled) .. "), actual=" .. tostring(LoggingCombat()))
+	report("LoggingCombat(" .. tostring(enabled) .. "), actual=" .. tostring(not not LoggingCombat()))
 	if debugstack then report(debugstack(2, 5, 0)) end
 end
 
@@ -44,7 +44,7 @@ function addon.LoggingStatus()
 	local inInstance, kind = IsInInstance()
 	report(("%s, type=%s, inInstance=%s, expected=%s, logging=%s, advanced=%s, watchdog=%s, debug=%s"):format(
 		tostring(GetInstanceInfo()), tostring(kind), tostring(inInstance), managementDisabled() and "unmanaged" or tostring(shouldLogCombat()),
-		tostring(LoggingCombat()), tostring(GetCVar(ADVANCED_COMBAT_LOGGING_CVAR)),
+		tostring(not not LoggingCombat()), tostring(GetCVar(ADVANCED_COMBAT_LOGGING_CVAR)),
 		managementDisabled() and "off" or "on", debugging and "on" or "off"))
 end
 
