@@ -1,4 +1,4 @@
-local ADDON_NAME = ...
+local ADDON_NAME, addon = ...
 local ICON_PATH = "Interface\\AddOns\\ChronicleCompanionForever\\textures\\"
 local button = CreateFrame("Button", "ChronicleForeverMinimapButton", Minimap)
 button:SetSize(33, 33)
@@ -85,13 +85,17 @@ SlashCmdList.CHRONICLEFOREVER = function(message)
 	local command, arg = message:lower():match("^%s*(%S+)%s*(.-)%s*$")
 	if command == "minimap" and arg == "" then
 		setHidden(not ChronicleCompanionForeverDB.minimapHidden)
+	elseif command == "status" and arg == "" then
+		addon.LoggingStatus()
+	elseif command == "debug" and (arg == "" or arg == "on" or arg == "off") then
+		addon.LoggingDebug(arg)
 	elseif command == "watchdog" and (arg == "" or arg == "on" or arg == "off") then
 		if arg ~= "" then
 			ChronicleCompanionForeverDB.raidWatchdog = arg == "on"
 		end
 		local status = ChronicleCompanionForeverDB.raidWatchdog == false and "off" or "on"
-		DEFAULT_CHAT_FRAME:AddMessage("Chronicle: raid logging watchdog is " .. status .. ".")
+		DEFAULT_CHAT_FRAME:AddMessage("Chronicle: raid retry watchdog is " .. status .. ".")
 	else
-		DEFAULT_CHAT_FRAME:AddMessage("Chronicle: /clog minimap toggles the minimap icon. /clog watchdog [on|off] checks or changes raid logging recovery.")
+		DEFAULT_CHAT_FRAME:AddMessage("Chronicle: /clog minimap, /clog status, /clog debug [on|off], /clog watchdog [on|off]")
 	end
 end

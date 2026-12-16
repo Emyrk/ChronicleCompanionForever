@@ -17,7 +17,6 @@ Chronicle Companion Forever starts and stops combat logging automatically so you
 - Logs dungeons, raids, arenas, scenarios, and other non-battleground instances.
 - Does not record battlegrounds.
 - Retries after loading screens when WoW Forever temporarily ignores a logging request.
-- Checks raid logging every five seconds and turns it back on if it stops, even if disabled manually.
 - Shows a green minimap icon while recording and a red icon when not recording.
 
 Combat logs are written to the game's normal `Logs/WoWCombatLog.txt` location.
@@ -37,11 +36,14 @@ Download it from the **[Chronicle Sidekick releases page](https://github.com/Emy
 
 No configuration is required.
 
-### Raid logging watchdog
+### Troubleshooting raid logging
 
-The watchdog is on by default. Use `/clog watchdog` to check its status, `/clog watchdog off` to disable it, or `/clog watchdog on` to enable it again. The setting applies immediately and is saved account-wide.
+- `/clog status` shows the instance, expected logging state, client-reported logging state, and Advanced Combat Logging setting. It cannot verify writes to disk.
+- `/clog debug on` prints logging requests, errors, and immediate state mismatches in chat. When supported, the call stack can help identify other addons calling `LoggingCombat`. A request alone does not prove the state changed.
+- `/clog debug off` stops tracing. Debugging starts off on each login or UI reload.
+- `/clog watchdog off` skips delayed raid logging retries, including pending ones. `/clog watchdog on` restores them. Use `/clog watchdog` to check this account-wide preference (default on).
 
-Turning off the watchdog only disables the five-second recovery check. It does not stop recording or disable automatic logging and retries when changing zones.
+The watchdog only retries after zone transitions at 3, 6, 10, 15, 20, and 30 seconds. There is no continuous recovery check. Disabling retries does not stop recording or change the initial zone request, exit handling, or non-raid behavior.
 
 ### Minimap icon
 

@@ -47,8 +47,7 @@ end
 C_Timer = {}
 
 function C_Timer.NewTicker(interval, callback)
-	state.ticker = callback
-	state.interval = interval
+	error("no periodic watchdog")
 end
 
 function C_Timer.After(delay, callback)
@@ -130,24 +129,15 @@ for _, timer in ipairs(state.timers) do
 end
 assert(state.logging, "raid entry should start logging")
 
--- Simulate logging dropping after all zone retries have finished.
-state.logging = false
-state.advanced = "0"
-resetCalls()
 ChronicleCompanionForeverDB = { raidWatchdog = false }
-state.ticker()
-assert(not state.logging and state.advanced == "0", "disabled watchdog should leave logging alone")
-ChronicleCompanionForeverDB.raidWatchdog = nil
-state.ticker()
-assert(state.logging, "raid logging should recover after the zone retry window")
-assert(state.advanced == "1")
-assert(state.interval == 5)
-state.ticker()
-assert(#state.loggingCalls == 1, "healthy raid logging should not be restarted")
-
-state.instanceType = "pvp"
+state.logging = false
+state.timers[1].callback()
+assert(not state.logging, "opt-out must stop pending raid retries")
+resetCalls()
 fireEvent()
-state.ticker()
-assert(not state.logging, "raid recovery must not enable battleground logging")
+assert(state.logging, "opt-out must preserve initial raid logging")
+state.inInstance, state.instanceType = false, "none"
+fireEvent()
+assert(not state.logging, "opt-out must preserve exit handling")
 
 print("addon behavior tests passed")

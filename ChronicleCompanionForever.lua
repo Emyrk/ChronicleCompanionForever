@@ -6,30 +6,76 @@ local RETRY_DELAYS = { 3, 6, 10, 15, 20, 30 }
 local frame = CreateFrame("Frame")
 local transitionToken = 0
 
+local debugging, hooked = false, false
+
+local function report(text)
+	DEFAULT_CHAT_FRAME:AddMessage("Chronicle: " .. text)
+end
+
+local function traceLogging(enabled)
+	-- Ignore queries, including the minimap refresh.
+	if not debugging or enabled == nil then return end
+	report("LoggingCombat(" .. tostring(enabled) .. "), actual=" .. tostring(LoggingCombat()))
+	if debugstack then report(debugstack(2, 5, 0)) end
+end
+
+function addon.LoggingDebug(arg)
+	if arg == "on" and not hooked then
+		hooked = pcall(hooksecurefunc, "LoggingCombat", traceLogging)
+		if not hooked then report("LoggingCombat hook unavailable; tracing Chronicle requests only.") end
+	end
+	if arg ~= "" then debugging = arg == "on" end
+	report("Logging debug is " .. (debugging and "on" or "off") .. ".")
+end
+
 local function shouldLogCombat()
 	local inInstance, instanceType = IsInInstance()
 
 	-- Battlegrounds report "pvp". Other instanced content, including arenas,
 	-- dungeons, raids, and scenarios, should be logged.
-	return inInstance and instanceType ~= "pvp"
+	return inInstance and instanceType ~= "pvp", instanceType
+end
+
+local function retriesDisabled()
+	return ChronicleCompanionForeverDB and ChronicleCompanionForeverDB.raidWatchdog == false
+end
+
+function addon.LoggingStatus()
+	local inInstance, kind = IsInInstance()
+	report(("%s, type=%s, inInstance=%s, expected=%s, logging=%s, advanced=%s, watchdog=%s, debug=%s"):format(
+		tostring(GetInstanceInfo()), tostring(kind), tostring(inInstance), tostring(shouldLogCombat()),
+		tostring(LoggingCombat()), tostring(GetCVar(ADVANCED_COMBAT_LOGGING_CVAR)),
+		retriesDisabled() and "off" or "on", debugging and "on" or "off"))
 end
 
 local function enableAdvancedCombatLogging()
 	if GetCVar(ADVANCED_COMBAT_LOGGING_CVAR) ~= "1" then
-		pcall(SetCVar, ADVANCED_COMBAT_LOGGING_CVAR, 1)
+		local ok, err = pcall(SetCVar, ADVANCED_COMBAT_LOGGING_CVAR, 1)
+		if debugging and not ok then report("SetCVar failed: " .. tostring(err)) end
 	end
 end
 
 local function setCombatLogging(enabled)
-	pcall(LoggingCombat, enabled)
+	local ok, err = pcall(LoggingCombat, enabled)
+	if not debugging then return end
+	if not ok then
+		report("LoggingCombat failed: " .. tostring(err))
+	elseif (not not LoggingCombat()) ~= (not not enabled) then
+		report("Logging state mismatch after requesting " .. tostring(enabled))
+	elseif not hooked then
+		report("Requested logging=" .. tostring(enabled))
+	end
 end
 
-local function applyCurrentState(token)
+local function applyCurrentState(token, retry)
 	if token ~= transitionToken then
 		return
 	end
 
-	local enabled = shouldLogCombat()
+	local enabled, kind = shouldLogCombat()
+	if retry and enabled and kind == "raid" and retriesDisabled() then
+		return
+	end
 
 	if enabled then
 		enableAdvancedCombatLogging()
@@ -48,7 +94,7 @@ local function reconcileCombatLogging()
 	-- Repeating the explicit desired state is safe and never toggles it backward.
 	for _, delay in ipairs(RETRY_DELAYS) do
 		C_Timer.After(delay, function()
-			applyCurrentState(token)
+			applyCurrentState(token, true)
 		end)
 	end
 end
@@ -58,16 +104,3 @@ frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 frame:SetScript("OnEvent", reconcileCombatLogging)
 
 addon.ShouldLogCombat = shouldLogCombat
-
--- A raid can outlast the zone retries by hours. Check the live state so
--- a missed transition or a later interruption doesn't cost the whole raid.
-C_Timer.NewTicker(5, function()
-	if ChronicleCompanionForeverDB and ChronicleCompanionForeverDB.raidWatchdog == false then
-		return
-	end
-	local inInstance, instanceType = IsInInstance()
-	if inInstance and instanceType == "raid" and not LoggingCombat() then
-		enableAdvancedCombatLogging()
-		setCombatLogging(true)
-	end
-end)
