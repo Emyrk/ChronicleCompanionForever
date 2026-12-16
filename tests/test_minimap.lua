@@ -46,7 +46,7 @@ end
 local function loadAddon(saved)
 	ChronicleCompanionForeverDB = saved
 	icon = nil
-	assert(loadfile("MinimapButton.lua"))("ChronicleCompanionForever", {})
+	assert(loadfile("MinimapButton.lua"))("ChronicleCompanionForever", { ReconcileCombatLogging = function() end })
 	assert(not button.shown, "wait for saved variables before displaying")
 	button.scripts.OnEvent(button, "ADDON_LOADED", "OtherAddon")
 	assert(not button.shown)

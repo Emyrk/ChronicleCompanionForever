@@ -33,19 +33,19 @@ local function shouldLogCombat()
 
 	-- Battlegrounds report "pvp". Other instanced content, including arenas,
 	-- dungeons, raids, and scenarios, should be logged.
-	return inInstance and instanceType ~= "pvp", instanceType
+	return inInstance and instanceType ~= "pvp"
 end
 
-local function retriesDisabled()
+local function managementDisabled()
 	return ChronicleCompanionForeverDB and ChronicleCompanionForeverDB.raidWatchdog == false
 end
 
 function addon.LoggingStatus()
 	local inInstance, kind = IsInInstance()
 	report(("%s, type=%s, inInstance=%s, expected=%s, logging=%s, advanced=%s, watchdog=%s, debug=%s"):format(
-		tostring(GetInstanceInfo()), tostring(kind), tostring(inInstance), tostring(shouldLogCombat()),
+		tostring(GetInstanceInfo()), tostring(kind), tostring(inInstance), managementDisabled() and "unmanaged" or tostring(shouldLogCombat()),
 		tostring(LoggingCombat()), tostring(GetCVar(ADVANCED_COMBAT_LOGGING_CVAR)),
-		retriesDisabled() and "off" or "on", debugging and "on" or "off"))
+		managementDisabled() and "off" or "on", debugging and "on" or "off"))
 end
 
 local function enableAdvancedCombatLogging()
@@ -67,15 +67,12 @@ local function setCombatLogging(enabled)
 	end
 end
 
-local function applyCurrentState(token, retry)
-	if token ~= transitionToken then
+local function applyCurrentState(token)
+	if token ~= transitionToken or managementDisabled() then
 		return
 	end
 
-	local enabled, kind = shouldLogCombat()
-	if retry and enabled and kind == "raid" and retriesDisabled() then
-		return
-	end
+	local enabled = shouldLogCombat()
 
 	if enabled then
 		enableAdvancedCombatLogging()
@@ -86,6 +83,7 @@ end
 
 local function reconcileCombatLogging()
 	transitionToken = transitionToken + 1
+	if managementDisabled() then return end
 	local token = transitionToken
 
 	applyCurrentState(token)
@@ -94,7 +92,7 @@ local function reconcileCombatLogging()
 	-- Repeating the explicit desired state is safe and never toggles it backward.
 	for _, delay in ipairs(RETRY_DELAYS) do
 		C_Timer.After(delay, function()
-			applyCurrentState(token, true)
+			applyCurrentState(token)
 		end)
 	end
 end
@@ -103,4 +101,5 @@ frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 frame:SetScript("OnEvent", reconcileCombatLogging)
 
+addon.ReconcileCombatLogging = reconcileCombatLogging
 addon.ShouldLogCombat = shouldLogCombat

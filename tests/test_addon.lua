@@ -129,15 +129,20 @@ for _, timer in ipairs(state.timers) do
 end
 assert(state.logging, "raid entry should start logging")
 
+local pending = state.timers[1].callback
 ChronicleCompanionForeverDB = { raidWatchdog = false }
-state.logging = false
-state.timers[1].callback()
-assert(not state.logging, "opt-out must stop pending raid retries")
 resetCalls()
+state.logging, state.advanced = false, "0"
+pending()
 fireEvent()
-assert(state.logging, "opt-out must preserve initial raid logging")
+assert(#state.loggingCalls == 0 and #state.cvarCalls == 0, "disabled management must not start raid logging")
+state.instanceType = "party"
+fireEvent()
+assert(#state.loggingCalls == 0 and #state.cvarCalls == 0, "disabled management must not change dungeon logging")
+state.logging = true
 state.inInstance, state.instanceType = false, "none"
 fireEvent()
-assert(not state.logging, "opt-out must preserve exit handling")
+assert(state.logging and #state.loggingCalls == 0, "leave manually started logging alone on exit")
+assert(#state.timers == 0, "disabled management must not schedule retries")
 
 print("addon behavior tests passed")

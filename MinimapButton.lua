@@ -33,7 +33,8 @@ local function showTooltip()
 	GameTooltip:SetOwner(button, "ANCHOR_LEFT")
 	GameTooltip:AddLine("Chronicle Companion Forever", 0.31, 0.76, 1)
 	GameTooltip:AddLine(LoggingCombat() and "|cff44ff44Recording|r" or "|cffff4444Not recording|r")
-	GameTooltip:AddLine("Recording is managed automatically in instances.", 1, 1, 1)
+	local disabled = ChronicleCompanionForeverDB.raidWatchdog == false
+	GameTooltip:AddLine(disabled and "Automatic logging is off." or "Recording is managed automatically in instances.", 1, 1, 1)
 	GameTooltip:AddLine("Ctrl-click: hide icon", 0.7, 0.7, 0.7)
 	GameTooltip:AddLine("/clog minimap: show or hide icon", 0.7, 0.7, 0.7)
 	GameTooltip:Show()
@@ -92,9 +93,10 @@ SlashCmdList.CHRONICLEFOREVER = function(message)
 	elseif command == "watchdog" and (arg == "" or arg == "on" or arg == "off") then
 		if arg ~= "" then
 			ChronicleCompanionForeverDB.raidWatchdog = arg == "on"
+			addon.ReconcileCombatLogging()
 		end
 		local status = ChronicleCompanionForeverDB.raidWatchdog == false and "off" or "on"
-		DEFAULT_CHAT_FRAME:AddMessage("Chronicle: raid retry watchdog is " .. status .. ".")
+		DEFAULT_CHAT_FRAME:AddMessage("Chronicle: automatic logging is " .. status .. ".")
 	else
 		DEFAULT_CHAT_FRAME:AddMessage("Chronicle: /clog minimap, /clog status, /clog debug [on|off], /clog watchdog [on|off]")
 	end

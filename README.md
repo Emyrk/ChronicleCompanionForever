@@ -41,9 +41,10 @@ No configuration is required.
 - `/clog status` shows the instance, expected logging state, client-reported logging state, and Advanced Combat Logging setting. It cannot verify writes to disk.
 - `/clog debug on` prints logging requests, errors, and immediate state mismatches in chat. When supported, the call stack can help identify other addons calling `LoggingCombat`. A request alone does not prove the state changed.
 - `/clog debug off` stops tracing. Debugging starts off on each login or UI reload.
-- `/clog watchdog off` skips delayed raid logging retries, including pending ones. `/clog watchdog on` restores them. Use `/clog watchdog` to check this account-wide preference (default on).
+- `/clog watchdog off` disables all automatic combat logging changes, including pending retries. Chronicle leaves the current recording and Advanced Combat Logging setting untouched, even when entering or leaving an instance. The minimap and diagnostics still work.
+- `/clog watchdog on` resumes management immediately for the current zone. Use `/clog watchdog` to check this account-wide preference (default on).
 
-The watchdog only retries after zone transitions at 3, 6, 10, 15, 20, and 30 seconds. There is no continuous recovery check. Disabling retries does not stop recording or change the initial zone request, exit handling, or non-raid behavior.
+When enabled, Chronicle retries after zone transitions at 3, 6, 10, 15, 20, and 30 seconds. There is no continuous recovery check.
 
 ### Minimap icon
 
