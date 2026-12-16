@@ -8,7 +8,7 @@
 
 > Automatic combat logging for World of Warcraft: Forever.
 
-Chronicle Companion Forever starts and stops combat logging automatically so your logs are ready to upload to **[Chronicle Forever](https://forever.chronicleclassic.com/?utm_source=github&utm_medium=referral&utm_campaign=evergreen&utm_content=readme_intro)**. There are no prompts and no settings to manage.
+Chronicle Companion Forever starts and stops combat logging automatically so your logs are ready to upload to **[Chronicle Forever](https://forever.chronicleclassic.com/?utm_source=github&utm_medium=referral&utm_campaign=evergreen&utm_content=readme_intro)**. No setup is required.
 
 ## Features
 
@@ -17,6 +17,7 @@ Chronicle Companion Forever starts and stops combat logging automatically so you
 - Logs dungeons, raids, arenas, scenarios, and other non-battleground instances.
 - Does not record battlegrounds.
 - Retries after loading screens when WoW Forever temporarily ignores a logging request.
+- Checks raid logging every five seconds and turns it back on if it stops, even if disabled manually.
 - Shows a green minimap icon while recording and a red icon when not recording.
 
 Combat logs are written to the game's normal `Logs/WoWCombatLog.txt` location.
@@ -35,6 +36,12 @@ Download it from the **[Chronicle Sidekick releases page](https://github.com/Emy
 4. Enable **Chronicle Companion Forever** from the AddOns menu.
 
 No configuration is required.
+
+### Raid logging watchdog
+
+The watchdog is on by default. Use `/clog watchdog` to check its status, `/clog watchdog off` to disable it, or `/clog watchdog on` to enable it again. The setting applies immediately and is saved account-wide.
+
+Turning off the watchdog only disables the five-second recovery check. It does not stop recording or disable automatic logging and retries when changing zones.
 
 ### Minimap icon
 

@@ -82,9 +82,16 @@ end)
 SLASH_CHRONICLEFOREVER1 = "/clog"
 SLASH_CHRONICLEFOREVER2 = "/chronicle"
 SlashCmdList.CHRONICLEFOREVER = function(message)
-	if message:lower():match("^%s*minimap%s*$") then
+	local command, arg = message:lower():match("^%s*(%S+)%s*(.-)%s*$")
+	if command == "minimap" and arg == "" then
 		setHidden(not ChronicleCompanionForeverDB.minimapHidden)
+	elseif command == "watchdog" and (arg == "" or arg == "on" or arg == "off") then
+		if arg ~= "" then
+			ChronicleCompanionForeverDB.raidWatchdog = arg == "on"
+		end
+		local status = ChronicleCompanionForeverDB.raidWatchdog == false and "off" or "on"
+		DEFAULT_CHAT_FRAME:AddMessage("Chronicle: raid logging watchdog is " .. status .. ".")
 	else
-		DEFAULT_CHAT_FRAME:AddMessage("Chronicle: /clog minimap toggles the minimap icon. Ctrl-click the icon to hide it.")
+		DEFAULT_CHAT_FRAME:AddMessage("Chronicle: /clog minimap toggles the minimap icon. /clog watchdog [on|off] checks or changes raid logging recovery.")
 	end
 end

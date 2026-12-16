@@ -36,12 +36,20 @@ function SetCVar(name, value)
 end
 
 function LoggingCombat(enabled)
+	if enabled == nil then
+		return state.logging
+	end
 	state.logging = enabled
 	table.insert(state.loggingCalls, enabled)
 	return enabled
 end
 
 C_Timer = {}
+
+function C_Timer.NewTicker(interval, callback)
+	state.ticker = callback
+	state.interval = interval
+end
 
 function C_Timer.After(delay, callback)
 	table.insert(state.timers, { delay = delay, callback = callback })
@@ -112,5 +120,34 @@ assert(#state.loggingCalls == callsAfterLeaving, "retries from an old zone must 
 
 state.timers[7].callback()
 assert(state.logging == false, "current retries should preserve the stopped state")
+
+resetCalls()
+state.inInstance = true
+state.instanceType = "raid"
+fireEvent()
+for _, timer in ipairs(state.timers) do
+	timer.callback()
+end
+assert(state.logging, "raid entry should start logging")
+
+-- Simulate logging dropping after all zone retries have finished.
+state.logging = false
+state.advanced = "0"
+resetCalls()
+ChronicleCompanionForeverDB = { raidWatchdog = false }
+state.ticker()
+assert(not state.logging and state.advanced == "0", "disabled watchdog should leave logging alone")
+ChronicleCompanionForeverDB.raidWatchdog = nil
+state.ticker()
+assert(state.logging, "raid logging should recover after the zone retry window")
+assert(state.advanced == "1")
+assert(state.interval == 5)
+state.ticker()
+assert(#state.loggingCalls == 1, "healthy raid logging should not be restarted")
+
+state.instanceType = "pvp"
+fireEvent()
+state.ticker()
+assert(not state.logging, "raid recovery must not enable battleground logging")
 
 print("addon behavior tests passed")

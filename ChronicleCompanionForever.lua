@@ -58,3 +58,16 @@ frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 frame:SetScript("OnEvent", reconcileCombatLogging)
 
 addon.ShouldLogCombat = shouldLogCombat
+
+-- A raid can outlast the zone retries by hours. Check the live state so
+-- a missed transition or a later interruption doesn't cost the whole raid.
+C_Timer.NewTicker(5, function()
+	if ChronicleCompanionForeverDB and ChronicleCompanionForeverDB.raidWatchdog == false then
+		return
+	end
+	local inInstance, instanceType = IsInInstance()
+	if inInstance and instanceType == "raid" and not LoggingCombat() then
+		enableAdvancedCombatLogging()
+		setCombatLogging(true)
+	end
+end)
