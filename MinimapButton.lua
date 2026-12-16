@@ -1,4 +1,4 @@
-local ADDON_NAME = ...
+local ADDON_NAME, addon = ...
 local ICON_PATH = "Interface\\AddOns\\ChronicleCompanionForever\\textures\\"
 local button = CreateFrame("Button", "ChronicleForeverMinimapButton", Minimap)
 button:SetSize(33, 33)
@@ -33,7 +33,8 @@ local function showTooltip()
 	GameTooltip:SetOwner(button, "ANCHOR_LEFT")
 	GameTooltip:AddLine("Chronicle Companion Forever", 0.31, 0.76, 1)
 	GameTooltip:AddLine(LoggingCombat() and "|cff44ff44Recording|r" or "|cffff4444Not recording|r")
-	GameTooltip:AddLine("Recording is managed automatically in instances.", 1, 1, 1)
+	local disabled = ChronicleCompanionForeverDB.raidWatchdog == false
+	GameTooltip:AddLine(disabled and "Automatic logging is off." or "Recording is managed automatically in instances.", 1, 1, 1)
 	GameTooltip:AddLine("Ctrl-click: hide icon", 0.7, 0.7, 0.7)
 	GameTooltip:AddLine("/clog minimap: show or hide icon", 0.7, 0.7, 0.7)
 	GameTooltip:Show()
@@ -82,9 +83,21 @@ end)
 SLASH_CHRONICLEFOREVER1 = "/clog"
 SLASH_CHRONICLEFOREVER2 = "/chronicle"
 SlashCmdList.CHRONICLEFOREVER = function(message)
-	if message:lower():match("^%s*minimap%s*$") then
+	local command, arg = message:lower():match("^%s*(%S+)%s*(.-)%s*$")
+	if command == "minimap" and arg == "" then
 		setHidden(not ChronicleCompanionForeverDB.minimapHidden)
+	elseif command == "status" and arg == "" then
+		addon.LoggingStatus()
+	elseif command == "debug" and (arg == "" or arg == "on" or arg == "off") then
+		addon.LoggingDebug(arg)
+	elseif command == "watchdog" and (arg == "" or arg == "on" or arg == "off") then
+		if arg ~= "" then
+			ChronicleCompanionForeverDB.raidWatchdog = arg == "on"
+			addon.ReconcileCombatLogging()
+		end
+		local status = ChronicleCompanionForeverDB.raidWatchdog == false and "off" or "on"
+		DEFAULT_CHAT_FRAME:AddMessage("Chronicle: automatic logging is " .. status .. ".")
 	else
-		DEFAULT_CHAT_FRAME:AddMessage("Chronicle: /clog minimap toggles the minimap icon. Ctrl-click the icon to hide it.")
+		DEFAULT_CHAT_FRAME:AddMessage("Chronicle: /clog minimap, /clog status, /clog debug [on|off], /clog watchdog [on|off]")
 	end
 end

@@ -36,12 +36,19 @@ function SetCVar(name, value)
 end
 
 function LoggingCombat(enabled)
+	if enabled == nil then
+		return state.logging
+	end
 	state.logging = enabled
 	table.insert(state.loggingCalls, enabled)
 	return enabled
 end
 
 C_Timer = {}
+
+function C_Timer.NewTicker(interval, callback)
+	error("no periodic watchdog")
+end
 
 function C_Timer.After(delay, callback)
 	table.insert(state.timers, { delay = delay, callback = callback })
@@ -112,5 +119,30 @@ assert(#state.loggingCalls == callsAfterLeaving, "retries from an old zone must 
 
 state.timers[7].callback()
 assert(state.logging == false, "current retries should preserve the stopped state")
+
+resetCalls()
+state.inInstance = true
+state.instanceType = "raid"
+fireEvent()
+for _, timer in ipairs(state.timers) do
+	timer.callback()
+end
+assert(state.logging, "raid entry should start logging")
+
+local pending = state.timers[1].callback
+ChronicleCompanionForeverDB = { raidWatchdog = false }
+resetCalls()
+state.logging, state.advanced = false, "0"
+pending()
+fireEvent()
+assert(#state.loggingCalls == 0 and #state.cvarCalls == 0, "disabled management must not start raid logging")
+state.instanceType = "party"
+fireEvent()
+assert(#state.loggingCalls == 0 and #state.cvarCalls == 0, "disabled management must not change dungeon logging")
+state.logging = true
+state.inInstance, state.instanceType = false, "none"
+fireEvent()
+assert(state.logging and #state.loggingCalls == 0, "leave manually started logging alone on exit")
+assert(#state.timers == 0, "disabled management must not schedule retries")
 
 print("addon behavior tests passed")
