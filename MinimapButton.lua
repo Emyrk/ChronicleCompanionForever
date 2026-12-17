@@ -98,6 +98,8 @@ SlashCmdList.CHRONICLEFOREVER = function(message)
 		local status = ChronicleCompanionForeverDB.raidWatchdog == false and "off" or "on"
 		DEFAULT_CHAT_FRAME:AddMessage("Chronicle: automatic logging is " .. status .. ".")
 	else
-		DEFAULT_CHAT_FRAME:AddMessage("Chronicle: /clog minimap, /clog status, /clog debug [on|off], /clog watchdog [on|off]")
+		local getMetadata = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+		local version = getMetadata(ADDON_NAME, "Version") or "unknown"
+		DEFAULT_CHAT_FRAME:AddMessage("Chronicle v" .. version .. ": /clog minimap, /clog status, /clog debug [on|off], /clog watchdog [on|off]")
 	end
 end

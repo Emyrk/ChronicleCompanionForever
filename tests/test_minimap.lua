@@ -103,6 +103,13 @@ SlashCmdList.CHRONICLEFOREVER("watchdog")
 assert(messages[#messages]:find("off") and saved.raidWatchdog == false)
 SlashCmdList.CHRONICLEFOREVER("watchdog on")
 assert(saved.raidWatchdog == true)
+C_AddOns = { GetAddOnMetadata = function(name, key)
+	assert(name == "ChronicleCompanionForever" and key == "Version")
+	return "9.8.7"
+end }
+SlashCmdList.CHRONICLEFOREVER("")
+assert(messages[#messages]:find("Chronicle v9.8.7", 1, true), "bare /clog should show the installed version")
+assert(messages[#messages]:find("/clog status"), "keep command help visible")
 SlashCmdList.CHRONICLEFOREVER("help")
 assert(not button.shown, "help should not toggle visibility")
 loadAddon("invalid saved data")
