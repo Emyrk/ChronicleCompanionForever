@@ -26,13 +26,13 @@ local function refreshIcon()
 		-(Minimap:GetWidth() / 2 + 16) * diagonal,
 		-(Minimap:GetHeight() / 2 + 16) * diagonal)
 	-- Query the actual state, not the desired state: zone changes may need retries.
-	icon:SetTexture(ICON_PATH .. (LoggingCombat() and "On" or "Off"))
+	icon:SetTexture(ICON_PATH .. (C_ChatInfo.IsLoggingCombat() and "On" or "Off"))
 end
 
 local function showTooltip()
 	GameTooltip:SetOwner(button, "ANCHOR_LEFT")
 	GameTooltip:AddLine("Chronicle Companion Forever", 0.31, 0.76, 1)
-	GameTooltip:AddLine(LoggingCombat() and "|cff44ff44Recording|r" or "|cffff4444Not recording|r")
+	GameTooltip:AddLine(C_ChatInfo.IsLoggingCombat() and "|cff44ff44Recording|r" or "|cffff4444Not recording|r")
 	local disabled = ChronicleCompanionForeverDB.raidWatchdog == false
 	GameTooltip:AddLine(disabled and "Automatic logging is off." or "Recording is managed automatically in instances.", 1, 1, 1)
 	GameTooltip:AddLine("Ctrl-click: hide icon", 0.7, 0.7, 0.7)
@@ -98,6 +98,8 @@ SlashCmdList.CHRONICLEFOREVER = function(message)
 		local status = ChronicleCompanionForeverDB.raidWatchdog == false and "off" or "on"
 		DEFAULT_CHAT_FRAME:AddMessage("Chronicle: automatic logging is " .. status .. ".")
 	else
-		DEFAULT_CHAT_FRAME:AddMessage("Chronicle: /clog minimap, /clog status, /clog debug [on|off], /clog watchdog [on|off]")
+		local getMetadata = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+		local version = getMetadata(ADDON_NAME, "Version") or "unknown"
+		DEFAULT_CHAT_FRAME:AddMessage("Chronicle v" .. version .. ": /clog minimap, /clog status, /clog debug [on|off], /clog watchdog [on|off]")
 	end
 end

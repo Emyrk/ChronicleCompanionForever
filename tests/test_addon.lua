@@ -26,9 +26,12 @@ function IsInInstance()
 	return state.inInstance, state.instanceType
 end
 
-function GetCVar()
-	return state.advanced
+C_ChatInfo = {}
+function C_ChatInfo.IsLoggingCombat()
+	return state.logging, state.advanced == "1"
 end
+
+function GetCVar() return state.advanced end
 
 function SetCVar(name, value)
 	state.advanced = tostring(value)
@@ -36,9 +39,7 @@ function SetCVar(name, value)
 end
 
 function LoggingCombat(enabled)
-	if enabled == nil then
-		return state.logging
-	end
+	assert(enabled ~= nil, "legacy API is for writes only")
 	state.logging = enabled
 	table.insert(state.loggingCalls, enabled)
 	return enabled
@@ -130,6 +131,11 @@ for _, timer in ipairs(state.timers) do
 	timer.callback()
 end
 assert(state.logging, "raid entry should start logging")
+
+assert(#state.loggingCalls == 1, "healthy retries must not write again")
+state.logging = false
+state.timers[1].callback()
+assert(state.logging and #state.loggingCalls == 2, "retry should restore logging after a drop")
 
 local pending = state.timers[1].callback
 ChronicleCompanionForeverDB = { raidWatchdog = false }

@@ -17,7 +17,7 @@ end
 local function traceLogging(enabled)
 	-- Ignore queries, including the minimap refresh.
 	if not debugging or requesting or enabled == nil then return end
-	report("LoggingCombat(" .. tostring(enabled) .. "), actual=" .. tostring(not not LoggingCombat()))
+	report("LoggingCombat(" .. tostring(enabled) .. "), actual=" .. tostring((C_ChatInfo.IsLoggingCombat())))
 	if debugstack then report(debugstack(2, 5, 0)) end
 end
 
@@ -45,9 +45,10 @@ end
 
 function addon.LoggingStatus()
 	local inInstance, kind = IsInInstance()
+	local logging, advanced = C_ChatInfo.IsLoggingCombat()
 	report(("%s, type=%s, inInstance=%s, expected=%s, logging=%s, advanced=%s, watchdog=%s, debug=%s"):format(
 		tostring(GetInstanceInfo()), tostring(kind), tostring(inInstance), managementDisabled() and "unmanaged" or tostring(shouldLogCombat()),
-		tostring(not not LoggingCombat()), tostring(GetCVar(ADVANCED_COMBAT_LOGGING_CVAR)),
+		tostring(logging), advanced and "1" or "0",
 		managementDisabled() and "off" or "on", debugging and "on" or "off"))
 end
 
@@ -59,7 +60,7 @@ local function enableAdvancedCombatLogging()
 end
 
 local function reportState(label, enabled)
-	local actual = not not LoggingCombat()
+	local actual = C_ChatInfo.IsLoggingCombat()
 	local mismatch = actual ~= (not not enabled)
 	report(("+%.1fs %s: enabled=%s actual=%s%s"):format(GetTime() - transitionStarted,
 		label, tostring(enabled), tostring(actual), mismatch and " (mismatch)" or ""))
@@ -67,15 +68,21 @@ local function reportState(label, enabled)
 end
 
 local function setCombatLogging(enabled, attempt)
-	-- Report our own requests once, without a redundant hook stack trace.
-	requesting = true
-	local ok, err = pcall(LoggingCombat, enabled)
-	requesting = false
+	-- Even read-only calls to the legacy API can exhaust its allowance on Forever.
+	local alreadySet = C_ChatInfo.IsLoggingCombat() == enabled
+	local ok, err = true, nil
+	if not alreadySet then
+		requesting = true
+		ok, err = pcall(LoggingCombat, enabled)
+		requesting = false
+	end
 	if not debugging then return end
 
 	currentAttempt = attempt
 	local label = attempt == 0 and "Initial request" or "Retry " .. attempt
-	if not ok then
+	if alreadySet then
+		label = label .. " (unchanged)"
+	elseif not ok then
 		report(("+%.1fs %s: LoggingCombat failed: %s"):format(GetTime() - transitionStarted, label, tostring(err)))
 	end
 	if reportState(label, enabled) then
@@ -110,7 +117,7 @@ local function reconcileCombatLogging()
 	applyCurrentState(token, 0)
 
 	-- WoW Forever can ignore logging changes briefly after a loading screen.
-	-- Repeating the explicit desired state is safe and never toggles it backward.
+	-- Recheck the current state before writing on each retry.
 	for attempt, delay in ipairs(RETRY_DELAYS) do
 		C_Timer.After(delay, function()
 			applyCurrentState(token, attempt)
