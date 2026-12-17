@@ -12,9 +12,10 @@ function GameTooltip:AddLine(text) table.insert(self.lines, text) end
 function GameTooltip:Show() self.shown = true end
 function GameTooltip:Hide() self.shown = false; self.owner = nil end
 function GameTooltip:IsOwned(owner) return self.owner == owner end
-function LoggingCombat(...)
-	assert(select("#", ...) == 0, "the minimap must never change recording state")
-	return logging
+function LoggingCombat() error("minimap must never use the throttled API") end
+C_ChatInfo = {}
+function C_ChatInfo.IsLoggingCombat()
+	return logging, true
 end
 function IsControlKeyDown() return control end
 function CreateFrame()

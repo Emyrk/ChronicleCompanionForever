@@ -13,10 +13,11 @@ function IsInInstance() return true, "raid" end
 function GetInstanceInfo() return "Molten Core" end
 function GetCVar() return "0" end
 function SetCVar() error("cvar blocked") end
+C_ChatInfo = { IsLoggingCombat = function() return logging, false end }
 function LoggingCombat(value)
 	if value ~= nil then logging = value end
 	if hook then hook(value) end
-	if not logging then return end -- The client can return zero values when off.
+	if value == nil then return end -- Simulate an exhausted legacy query allowance.
 	return logging
 end
 function hooksecurefunc(name, fn)
@@ -50,6 +51,8 @@ frames[1].OnEvent()
 assert(output():find("cvar blocked") and output():find("Chronicle") and logging)
 assert(output():find("+0.0s Initial request: enabled=true actual=true", 1, true), "label the initial request")
 assert(not timers[1], "successful requests need no follow-up")
+command("status")
+assert(output():find("logging=true"), "status must ignore legacy throttling")
 command("watchdog off")
 assert(logging, "opting out should not stop a recording")
 LoggingCombat(false)
