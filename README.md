@@ -39,7 +39,7 @@ No configuration is required.
 ### Troubleshooting raid logging
 
 - `/clog status` shows the instance, expected logging state, client-reported logging state, and Advanced Combat Logging setting. It cannot verify writes to disk.
-- `/clog debug on` prints logging requests, errors, and immediate state mismatches in chat. When supported, the call stack can help identify other addons calling `LoggingCombat`. A request alone does not prove the state changed.
+- `/clog debug on` shows elapsed time since the zone check began, the initial request and numbered retries, and requested versus actual logging state. After a mismatch, Chronicle checks the state once more a second later without changing it. When supported, the call stack can help identify other addons calling `LoggingCombat`. A request alone does not prove the state changed.
 - `/clog debug off` stops tracing. Debugging starts off on each login or UI reload.
 - `/clog watchdog off` disables all automatic combat logging changes, including pending retries. Chronicle leaves the current recording and Advanced Combat Logging setting untouched, even when entering or leaving an instance. The minimap and diagnostics still work.
 - `/clog watchdog on` resumes management immediately for the current zone. Use `/clog watchdog` to check this account-wide preference (default on).

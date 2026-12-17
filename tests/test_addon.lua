@@ -44,6 +44,8 @@ function LoggingCombat(enabled)
 	return enabled
 end
 
+function GetTime() return 100 end
+
 C_Timer = {}
 
 function C_Timer.NewTicker(interval, callback)
