@@ -5,6 +5,8 @@ local RETRY_DELAYS = { 3, 6, 10, 15, 20, 30 }
 
 local frame = CreateFrame("Frame")
 local transitionToken = 0
+local transitionStarted, currentAttempt
+local requesting = false
 
 local debugging, hooked = false, false
 
@@ -14,7 +16,7 @@ end
 
 local function traceLogging(enabled)
 	-- Ignore queries, including the minimap refresh.
-	if not debugging or enabled == nil then return end
+	if not debugging or requesting or enabled == nil then return end
 	report("LoggingCombat(" .. tostring(enabled) .. "), actual=" .. tostring(not not LoggingCombat()))
 	if debugstack then report(debugstack(2, 5, 0)) end
 end
@@ -24,6 +26,7 @@ function addon.LoggingDebug(arg)
 		hooked = pcall(hooksecurefunc, "LoggingCombat", traceLogging)
 		if not hooked then report("LoggingCombat hook unavailable; tracing Chronicle requests only.") end
 	end
+	if arg == "off" then currentAttempt = nil end
 	if arg ~= "" then debugging = arg == "on" end
 	report("Logging debug is " .. (debugging and "on" or "off") .. ".")
 end
@@ -55,19 +58,36 @@ local function enableAdvancedCombatLogging()
 	end
 end
 
-local function setCombatLogging(enabled)
+local function reportState(label, enabled)
+	local actual = not not LoggingCombat()
+	local mismatch = actual ~= (not not enabled)
+	report(("+%.1fs %s: enabled=%s actual=%s%s"):format(GetTime() - transitionStarted,
+		label, tostring(enabled), tostring(actual), mismatch and " (mismatch)" or ""))
+	return mismatch
+end
+
+local function setCombatLogging(enabled, attempt)
+	-- Report our own requests once, without a redundant hook stack trace.
+	requesting = true
 	local ok, err = pcall(LoggingCombat, enabled)
+	requesting = false
 	if not debugging then return end
+
+	currentAttempt = attempt
+	local label = attempt == 0 and "Initial request" or "Retry " .. attempt
 	if not ok then
-		report("LoggingCombat failed: " .. tostring(err))
-	elseif (not not LoggingCombat()) ~= (not not enabled) then
-		report("Logging state mismatch after requesting " .. tostring(enabled))
-	elseif not hooked then
-		report("Requested logging=" .. tostring(enabled))
+		report(("+%.1fs %s: LoggingCombat failed: %s"):format(GetTime() - transitionStarted, label, tostring(err)))
+	end
+	if reportState(label, enabled) then
+		local token = transitionToken
+		C_Timer.After(1, function()
+			if not debugging or token ~= transitionToken or currentAttempt ~= attempt then return end
+			reportState(label .. " verification", enabled)
+		end)
 	end
 end
 
-local function applyCurrentState(token)
+local function applyCurrentState(token, attempt)
 	if token ~= transitionToken or managementDisabled() then
 		return
 	end
@@ -78,7 +98,7 @@ local function applyCurrentState(token)
 		enableAdvancedCombatLogging()
 	end
 
-	setCombatLogging(enabled)
+	setCombatLogging(enabled, attempt)
 end
 
 local function reconcileCombatLogging()
@@ -86,13 +106,14 @@ local function reconcileCombatLogging()
 	if managementDisabled() then return end
 	local token = transitionToken
 
-	applyCurrentState(token)
+	transitionStarted = GetTime()
+	applyCurrentState(token, 0)
 
 	-- WoW Forever can ignore logging changes briefly after a loading screen.
 	-- Repeating the explicit desired state is safe and never toggles it backward.
-	for _, delay in ipairs(RETRY_DELAYS) do
+	for attempt, delay in ipairs(RETRY_DELAYS) do
 		C_Timer.After(delay, function()
-			applyCurrentState(token)
+			applyCurrentState(token, attempt)
 		end)
 	end
 end
