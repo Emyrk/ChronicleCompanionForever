@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Chronicle Companion Forever
 ## Notes: Automatically manages advanced combat logging for non-battleground instances.
-## Version: 1.2.1
+## Version: 1.3.0
 ## IconTexture: Interface\AddOns\ChronicleCompanionForever\Media\icon
 ## SavedVariables: ChronicleCompanionForeverDB
 ## X-Curse-Project-ID: 1782636
